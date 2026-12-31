@@ -1219,3 +1219,40 @@ func TestRouteWithOverride_ReasonReportsOverrideModel(t *testing.T) {
 		t.Errorf("expected reason to name the override model, got: %s", result.Reason)
 	}
 }
+
+func TestRoute_VisionScenarioFallsBackToDefault(t *testing.T) {
+	cfg := &config.Config{
+		Models: map[string]config.ModelConfig{
+			"default": {Provider: "opencode-go", ModelID: "deepseek-v4.1-flash"},
+			"fast":    {Provider: "opencode-go", ModelID: "deepseek-v4.1-flash"},
+		},
+		Fallbacks: map[string][]config.ModelConfig{
+			"default": {{Provider: "opencode-go", ModelID: "deepseek-v4.1-flash"}},
+			"fast":    {{Provider: "opencode-go", ModelID: "deepseek-v4.1-flash"}},
+		},
+	}
+
+	router := NewModelRouter(newTestAtomicConfig(cfg))
+	messages := []MessageContent{
+		{Role: "user", Content: "what is in this screenshot?", HasImage: true},
+	}
+
+	result, err := router.Route(messages, 100, "")
+	if err != nil {
+		t.Fatalf("Route returned error: %v", err)
+	}
+	if result.Scenario != ScenarioVision {
+		t.Fatalf("scenario = %s, want %s", result.Scenario, ScenarioVision)
+	}
+	if result.Primary.ModelID != "deepseek-v4.1-flash" {
+		t.Errorf("primary = %s, want deepseek-v4.1-flash", result.Primary.ModelID)
+	}
+
+	streamResult, err := router.RouteForStreaming(messages, 100, "")
+	if err != nil {
+		t.Fatalf("RouteForStreaming returned error: %v", err)
+	}
+	if streamResult.Primary.ModelID != "deepseek-v4.1-flash" {
+		t.Errorf("streaming primary = %s, want deepseek-v4.1-flash", streamResult.Primary.ModelID)
+	}
+}

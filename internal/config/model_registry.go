@@ -18,6 +18,7 @@ type ModelMetadata struct {
 
 var modelMetadata = map[string]ModelMetadata{
 	"deepseek-v4-pro":        {ContextWindow: 1000000, MaxOutputTokens: 8192, Vision: false, SupportsTools: true},
+	"deepseek-v4.1-flash":    {ContextWindow: 1000000, MaxOutputTokens: 384000, Vision: true, SupportsTools: true},
 	"deepseek-v4-flash":      {ContextWindow: 1000000, MaxOutputTokens: 4096, Vision: false, SupportsTools: true},
 	"deepseek-v4-flash-free": {ContextWindow: 1000000, MaxOutputTokens: 4096, Vision: false, SupportsTools: true},
 	"glm-5.2":                {ContextWindow: 200000, MaxOutputTokens: 8192, Vision: false, SupportsTools: true},

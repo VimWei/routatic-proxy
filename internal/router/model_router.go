@@ -373,10 +373,10 @@ func (r *ModelRouter) Route(messages []MessageContent, tokenCount int, requested
 	}
 
 	if !ok {
-		if isVisionScenario(result.Scenario) {
-			return RouteResult{}, fmt.Errorf("vision scenario %s is not configured", result.Scenario)
-		}
-		// Fall back to default if scenario model not configured
+		// Fall back to default if scenario model not configured. Vision
+		// scenarios take the same path: FilterByCapacity drops any model that
+		// cannot accept images, so a non-vision default yields an explicit
+		// capacity error instead of a hard routing failure.
 		primary, ok = cfg.Models["default"]
 		if !ok {
 			return RouteResult{}, fmt.Errorf("no default model configured")
@@ -387,9 +387,6 @@ func (r *ModelRouter) Route(messages []MessageContent, tokenCount int, requested
 	// Get fallbacks for scenario
 	fallbacks := cfg.Fallbacks[scenarioKey]
 	if len(fallbacks) == 0 {
-		if isVisionScenario(result.Scenario) {
-			return RouteResult{}, fmt.Errorf("vision scenario %s has no configured vision fallbacks", result.Scenario)
-		}
 		// Fall back to default fallbacks
 		fallbacks = cfg.Fallbacks["default"]
 	}
@@ -598,10 +595,8 @@ func (r *ModelRouter) RouteForStreaming(messages []MessageContent, tokenCount in
 		}
 	}
 	if !ok {
-		if isVisionScenario(result.Scenario) {
-			return RouteResult{Scenario: result.Scenario}, fmt.Errorf("vision scenario %s is not configured", result.Scenario)
-		}
-		// Fall back to fast scenario if not configured
+		// Fall back to fast scenario if not configured. Vision scenarios do
+		// the same; FilterByCapacity enforces image support downstream.
 		primary, ok = cfg.Models["fast"]
 		if !ok {
 			// Fall back to default
@@ -618,12 +613,8 @@ func (r *ModelRouter) RouteForStreaming(messages []MessageContent, tokenCount in
 	// Get fallbacks for scenario
 	fallbacks := cfg.Fallbacks[scenarioKey]
 	if len(fallbacks) == 0 {
-		if isVisionScenario(result.Scenario) {
-			fallbacks = nil
-		} else {
-			// Fall back to fast fallbacks
-			fallbacks = cfg.Fallbacks["fast"]
-		}
+		// Fall back to fast fallbacks
+		fallbacks = cfg.Fallbacks["fast"]
 	}
 
 	return RouteResult{
@@ -632,8 +623,4 @@ func (r *ModelRouter) RouteForStreaming(messages []MessageContent, tokenCount in
 		Scenario:  result.Scenario,
 		Reason:    describeRouting(trigger, primary),
 	}, nil
-}
-
-func isVisionScenario(s Scenario) bool {
-	return s == ScenarioVision || s == ScenarioVisionComplex || s == ScenarioVisionLongContext
 }
